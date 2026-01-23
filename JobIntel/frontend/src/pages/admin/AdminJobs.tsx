@@ -804,10 +804,21 @@ export default function AdminJobs() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {paginatedJobs.map((job) => (
+                {paginatedJobs.map((job) => {
+                  // Extract company name from description if company is just "Company"
+                  let displayCompany = job.company || job.meta?.company || job.meta?.companyName || job.linkedinMetadata?.companyName;
+                  
+                  if ((displayCompany === 'Company' || !displayCompany) && job.description) {
+                    const companyMatch = job.description.match(/Company:\s*([^\n]+)/);
+                    if (companyMatch && companyMatch[1]) {
+                      displayCompany = companyMatch[1].trim();
+                    }
+                  }
+                  
+                  return (
                   <TableRow key={job.id}>
                     <TableCell className="font-medium">{job.title}</TableCell>
-                    <TableCell className="font-semibold">{job.company || 'Unknown'}</TableCell>
+                    <TableCell className="font-semibold">{displayCompany || 'Unknown'}</TableCell>
                     <TableCell className="text-sm">{job.location || 'Remote'}</TableCell>
                     <TableCell className="text-sm">
                       <Badge variant="outline" className="capitalize">
@@ -880,7 +891,8 @@ export default function AdminJobs() {
                       </DropdownMenu>
                     </TableCell>
                   </TableRow>
-                ))}
+                  );
+                })}
               </TableBody>
             </Table>
           </div>
