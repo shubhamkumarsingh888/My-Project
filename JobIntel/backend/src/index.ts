@@ -38,6 +38,8 @@ import jsearchRoutes from './routes/jsearch';
 import matchingRoutes from './routes/matching';
 import resumeRoutes from './routes/resume';
 import usageRoutes from './routes/usage';
+import linkedinRoutes from './routes/linkedin';
+import linkedinAdminRoutes from './routes/admin/linkedin';
 import { trackPageView } from './middleware/analytics';
 
 // ========================================
@@ -239,6 +241,7 @@ app.use('/api/auth', authRoutes);
 
 // Legacy routes (keep for backward compatibility)
 app.use('/api/jobs', jobRoutes);
+app.use('/api/jobs/linkedin', linkedinRoutes);
 app.use('/api/companies', companyRoutes);
 app.use('/api/applications', applicationRoutes);
 app.use('/api/docs', openapiRoutes);
@@ -247,6 +250,10 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/payments', paymentsRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/admin', sourceAdminRoutes);
+
+// PHASE 1: LinkedIn Admin Routes
+app.use('/api/admin/linkedin', linkedinAdminRoutes);
+
 app.use('/api/users', userRoutes);
 app.use('/api/skills', skillsRoutes);
 app.use('/api/ai', aiRoutes);
@@ -334,6 +341,12 @@ async function start() {
     log('📦 Initializing Scheduler...');
     initScheduler();
     log('✓ Scheduler initialized');
+
+    // 4.4 Initialize LinkedIn Job Sync Scheduler
+    log('📦 Initializing LinkedIn Job Sync...');
+    const { default: initializeLinkedInScheduler } = require('./jobs/linkedinSyncScheduler');
+    initializeLinkedInScheduler();
+    log('✓ LinkedIn sync scheduler initialized');
 
     // 4.5 Initialize Phase-3 services (normalization, dedupe, matching, scraping)
     log('📦 Initializing Phase-3 services...');

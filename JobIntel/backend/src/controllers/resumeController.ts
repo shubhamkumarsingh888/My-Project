@@ -453,3 +453,283 @@ export const reMatchResume = async (req: AuthRequest, res: Response) => {
     return res.status(500).json({ error: 'Failed to trigger re-matching' });
   }
 };
+
+// ============================================
+// PHASE 1: NEW FUNCTIONS - Resume-to-Job Matching
+// ============================================
+
+/**
+ * GET /api/resume/:jobId/match
+ * Calculate match score between user's resume and a specific job
+ * PHASE 1 ENHANCEMENT: Skill-based matching with extracted job skills
+ */
+export const getResumeJobMatch = async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    const { jobId } = req.params;
+
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    if (!jobId) {
+      return res.status(400).json({ error: 'Job ID required' });
+    }
+
+    // Get user's resume
+    const resume = await ParsedResume.findOne({ userId });
+    if (!resume) {
+      return res.status(404).json({
+        success: false,
+        message: 'No resume found. Please upload a resume first.'
+      });
+    }
+
+    // Get job with enhanced fields
+    const job = await require('../models/Job').Job.findById(jobId);
+    if (!job) {
+      return res.status(404).json({
+        success: false,
+        message: 'Job not found'
+      });
+    }
+
+    // Calculate match
+    const matchData = calculateResumeJobMatch(resume, job);
+
+    res.json({
+      success: true,
+      data: {
+        jobId,
+        jobTitle: job.title,
+        company: job.companyId?.toString() || 'Unknown',
+        matchScore: matchData.matchScore,
+        matchPercentage: matchData.matchPercentage,
+        matchedSkills: matchData.matchedSkills,
+        missingSkills: matchData.missingSkills,
+        jobSkills: job.extracted_skills || [],
+        resumeSkills: resume.skills || [],
+        salaryMatch: calculateSalaryMatch(resume, job),
+        locationMatch: calculateLocationMatch(resume, job),
+        experienceMatch: calculateExperienceMatch(resume, job),
+        matchDetails: {
+          skillsScore: matchData.skillsScore,
+          salaryScore: matchData.salaryScore,
+          experienceScore: matchData.experienceScore,
+          locationScore: matchData.locationScore
+        }
+      }
+    });
+  } catch (error) {
+    logger.error('Error calculating resume-job match', { error, userId: req.user?.id });
+    res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+};
+
+/**
+ * GET /api/resume/matches/all
+ * Get all jobs that match user's resume
+ */
+export const getResumeMatchedJobs = async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    const { minScore = 65, limit = 50, skip = 0 } = req.query;
+
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    // Get user's resume
+    const resume = await ParsedResume.findOne({ userId });
+    if (!resume) {
+      return res.status(404).json({
+        success: false,
+        message: 'No resume found. Please upload a resume first.'
+      });
+    }
+
+    // Get jobs with extracted skills
+    const jobs = await require('../models/Job').Job.find({
+      extracted_skills: { $exists: true, $ne: [] }
+    })
+      .sort({ createdAt: -1 })
+      .skip(Number(skip))
+      .limit(Number(limit));
+
+    // Calculate match for each job
+    const matchedJobs = jobs.map(job => {
+      const match = calculateResumeJobMatch(resume, job);
+      return {
+        ...job.toObject(),
+        matchScore: match.matchScore,
+        matchPercentage: match.matchPercentage,
+        matchedSkills: match.matchedSkills,
+        missingSkills: match.missingSkills
+      };
+    })
+      .filter(job => job.matchPercentage >= Number(minScore))
+      .sort((a, b) => b.matchScore - a.matchScore);
+
+    const totalCount = await require('../models/Job').Job.countDocuments({
+      extracted_skills: { $exists: true, $ne: [] }
+    });
+
+    res.json({
+      success: true,
+      count: matchedJobs.length,
+      total: totalCount,
+      data: matchedJobs
+    });
+  } catch (error) {
+    logger.error('Error fetching resume matched jobs', { error, userId: req.user?.id });
+    res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+};
+
+/**
+ * Helper function: Calculate match between resume and job
+ */
+function calculateResumeJobMatch(resume: any, job: any): {
+  matchScore: number;
+  matchPercentage: number;
+  matchedSkills: string[];
+  missingSkills: string[];
+  skillsScore: number;
+  salaryScore: number;
+  experienceScore: number;
+  locationScore: number;
+} {
+  const resumeSkills = (resume.skills || []).map((s: string) => s.toLowerCase());
+  const jobSkills = (job.extracted_skills || []).map((s: string) => s.toLowerCase());
+
+  // Skills matching
+  const matchedSkills = jobSkills.filter(skill =>
+    resumeSkills.some(rs => rs.includes(skill) || skill.includes(rs))
+  );
+  const missingSkills = jobSkills.filter(skill => !matchedSkills.includes(skill));
+
+  const skillsScore = jobSkills.length > 0
+    ? (matchedSkills.length / jobSkills.length) * 100
+    : 100;
+
+  // Salary matching
+  const salaryScore = calculateSalaryMatchScore(resume, job);
+
+  // Experience matching
+  const experienceScore = calculateExperienceMatchScore(resume, job);
+
+  // Location matching
+  const locationScore = calculateLocationMatchScore(resume, job);
+
+  // Overall match: 40% skills, 20% salary, 20% experience, 20% location
+  const matchScore = (
+    (skillsScore * 0.4) +
+    (salaryScore * 0.2) +
+    (experienceScore * 0.2) +
+    (locationScore * 0.2)
+  );
+
+  return {
+    matchScore: Math.round(matchScore),
+    matchPercentage: Math.round(matchScore),
+    matchedSkills,
+    missingSkills,
+    skillsScore: Math.round(skillsScore),
+    salaryScore: Math.round(salaryScore),
+    experienceScore: Math.round(experienceScore),
+    locationScore: Math.round(locationScore)
+  };
+}
+
+/**
+ * Helper function: Calculate salary match
+ */
+function calculateSalaryMatchScore(resume: any, job: any): number {
+  const userSalaryMin = resume.parsedResume?.salaryExpectations?.minimum || 0;
+  const userSalaryMax = resume.parsedResume?.salaryExpectations?.maximum || 999999999;
+  const jobSalaryMin = job.salary?.min || 0;
+  const jobSalaryMax = job.salary?.max || 999999999;
+
+  // If job salary is within user's range, it's a perfect match
+  if (jobSalaryMin >= userSalaryMin && jobSalaryMax <= userSalaryMax) {
+    return 100;
+  }
+
+  // If job salary is below user's expectations
+  if (jobSalaryMax < userSalaryMin) {
+    return Math.max(0, ((jobSalaryMax / userSalaryMin) * 100) - 20);
+  }
+
+  // If job salary is above user's expectations (still good)
+  if (jobSalaryMin > userSalaryMax) {
+    return 80; // Premium opportunity
+  }
+
+  return 60; // Partial match
+}
+
+/**
+ * Helper function: Calculate experience match
+ */
+function calculateExperienceMatchScore(resume: any, job: any): number {
+  const resumeExperience = resume.parsedResume?.workExperience?.reduce(
+    (sum: number, exp: any) => sum + (exp.yearsExperience || 0),
+    0
+  ) || 0;
+
+  const jobMinExperience = job.minimumExperience || 0;
+
+  if (resumeExperience >= jobMinExperience) {
+    return 100;
+  }
+
+  return Math.max(0, (resumeExperience / jobMinExperience) * 100);
+}
+
+/**
+ * Helper function: Calculate location match
+ */
+function calculateLocationMatchScore(resume: any, job: any): number {
+  const userLocation = resume.parsedResume?.location || '';
+  const jobLocation = job.location || '';
+
+  if (job.remote === true || job.remote === 'true') {
+    return 100; // Remote, always matches
+  }
+
+  if (userLocation.toLowerCase() === jobLocation.toLowerCase()) {
+    return 100;
+  }
+
+  // Check if same state/region
+  if (userLocation.toLowerCase().includes(jobLocation.toLowerCase()) ||
+    jobLocation.toLowerCase().includes(userLocation.toLowerCase())) {
+    return 80;
+  }
+
+  return 40; // Different locations
+}
+
+/**
+ * Helper functions exported for testing
+ */
+function calculateSalaryMatch(resume: any, job: any): boolean {
+  const score = calculateSalaryMatchScore(resume, job);
+  return score >= 70;
+}
+
+function calculateLocationMatch(resume: any, job: any): boolean {
+  const score = calculateLocationMatchScore(resume, job);
+  return score >= 70;
+}
+
+function calculateExperienceMatch(resume: any, job: any): boolean {
+  const score = calculateExperienceMatchScore(resume, job);
+  return score >= 70;
+}

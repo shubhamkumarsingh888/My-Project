@@ -200,7 +200,7 @@ export default function AdminUsers() {
               <TrendingUp className="h-5 w-5 text-blue-600" />
               <span className="text-sm text-muted-foreground">Conversion Rate</span>
             </div>
-            <div className="mt-2 text-3xl font-bold text-foreground">{displayStats.conversionRate.toFixed(1)}%</div>
+            <div className="mt-2 text-3xl font-bold text-foreground">{typeof displayStats.conversionRate === 'number' ? displayStats.conversionRate.toFixed(1) : '0'}%</div>
             <p className="text-sm text-green-600">+2.4% from last month</p>
           </CardContent>
         </Card>

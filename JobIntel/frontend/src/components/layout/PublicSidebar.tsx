@@ -25,8 +25,9 @@ import { useAuthStore } from '@/store/authStore';
 const navItems = [
   { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard' },
   { icon: Briefcase, label: 'Browse Jobs', path: '/jobs' },
+  { icon: FileText, label: 'My Resume', path: '/resume', badge: 'NEW' },
   { icon: Zap, label: 'Matched Jobs', path: '/matched-jobs' },
-  { icon: Sparkles, label: '✨ Best Fit Jobs', path: '/best-fit-jobs', badge: 'NEW' },
+  { icon: Sparkles, label: '✨ Best Fit Jobs', path: '/best-fit-jobs' },
   { icon: Briefcase, label: 'All Jobs', path: '/all-jobs' },
   { icon: FileText, label: 'My Applications', path: '/applications' },
   { icon: Bookmark, label: 'Saved Jobs', path: '/saved' },

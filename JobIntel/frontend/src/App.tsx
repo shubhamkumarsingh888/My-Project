@@ -36,6 +36,8 @@ import AdminSkills from "./pages/admin/AdminSkills";
 import AdminProfileFields from "./pages/admin/AdminProfileFields";
 import MatchedJobsPage from "./pages/MatchedJobsPage";
 import BestFitJobsPage from "./pages/BestFitJobsPage";
+import { ResumeUploadPage } from "./pages/ResumeUploadPage";
+import { AdminLinkedInSync } from "./pages/AdminLinkedInSync";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -71,6 +73,7 @@ const AppContent = () => {
         }
       >
         <Route path="/dashboard" element={<DashboardPage />} />
+        <Route path="/resume" element={<ResumeUploadPage />} />
         <Route path="/matched-jobs" element={<MatchedJobsPage />} />
         <Route path="/best-fit-jobs" element={<BestFitJobsPage />} />
         <Route path="/applications" element={<ApplicationsPage />} />
@@ -98,6 +101,7 @@ const AppContent = () => {
         <Route path="notifications" element={<AdminNotifications />} />
         <Route path="referrals" element={<AdminReferrals />} />
         <Route path="crawlers" element={<AdminCrawlers />} />
+        <Route path="linkedin-sync" element={<AdminLinkedInSync />} />
         <Route path="analytics" element={<AdminAnalytics />} />
         <Route path="revenue" element={<AdminRevenue />} />
         <Route path="settings" element={<AdminSettings />} />

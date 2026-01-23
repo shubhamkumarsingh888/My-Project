@@ -3,7 +3,11 @@ import { useEffect, useState } from 'react';
 import Seo from '@/components/Seo';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { SkillBadgeGroup } from '@/components/SkillBadgeGroup';
 import { useAnalytics } from '@/hooks/useAnalytics';
+import { useMatchStore } from '@/store/matchStore';
+import { useResumeStore } from '@/store/resumeStore';
 import {
   MapPin,
   Building2,
@@ -40,7 +44,16 @@ const JobDetailPage = () => {
   const { toast } = useToast();
   const { publishedJobs } = useJobsStore();
   const { trackClick } = useAnalytics();
+  const { resume } = useResumeStore();
+  const { currentJobMatch, getJobMatches, isLoading: matchLoading } = useMatchStore();
   const [authModalOpen, setAuthModalOpen] = useState(false);
+
+  // Load match score when job loads and user has resume
+  useEffect(() => {
+    if (id && resume) {
+      getJobMatches(id);
+    }
+  }, [id, resume]);
 
   // Try to find job from published jobs first, then from mock data, otherwise fetch from backend
   const publishedJob = publishedJobs.find((j) => j.id === id);
@@ -446,6 +459,117 @@ const JobDetailPage = () => {
                 <p className="font-semibold capitalize">{(job.type || 'full-time').replace('-', ' ')}</p>
               </div>
             </div>
+
+            {/* Match Score Card - Show if user has resume */}
+            {resume && currentJobMatch && (
+              <Card className="border-blue-200 bg-blue-50">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Star className="h-5 w-5 text-blue-600" />
+                    Your Match Analysis
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {/* Match Score */}
+                  <div className="flex items-center justify-between">
+                    <span className="font-medium">Overall Match Score</span>
+                    <div className="text-right">
+                      <div className="text-3xl font-bold text-blue-600">{currentJobMatch.matchScore}%</div>
+                      <p className="text-sm text-gray-600 mt-1">
+                        {currentJobMatch.matchScore >= 80 ? '🎯 Excellent fit!' : currentJobMatch.matchScore >= 60 ? '👍 Good fit' : currentJobMatch.matchScore >= 40 ? '⚠️ Possible fit' : '❌ Not a good fit'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Breakdown */}
+                  {currentJobMatch.breakdown && (
+                    <div className="grid grid-cols-2 gap-3 pt-3 border-t border-blue-200">
+                      <div className="text-center p-3 bg-white rounded">
+                        <p className="text-xs text-gray-600">Skills Match</p>
+                        <p className="font-bold text-blue-600">{currentJobMatch.breakdown.skills}%</p>
+                      </div>
+                      <div className="text-center p-3 bg-white rounded">
+                        <p className="text-xs text-gray-600">Salary Match</p>
+                        <p className="font-bold text-green-600">{currentJobMatch.breakdown.salary}%</p>
+                      </div>
+                      <div className="text-center p-3 bg-white rounded">
+                        <p className="text-xs text-gray-600">Experience</p>
+                        <p className="font-bold text-purple-600">{currentJobMatch.breakdown.experience}%</p>
+                      </div>
+                      <div className="text-center p-3 bg-white rounded">
+                        <p className="text-xs text-gray-600">Location Match</p>
+                        <p className="font-bold text-orange-600">{currentJobMatch.breakdown.location}%</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Matched Skills */}
+                  {currentJobMatch.matchedSkills && currentJobMatch.matchedSkills.length > 0 && (
+                    <div className="pt-3 border-t border-blue-200">
+                      <p className="text-sm font-medium text-green-700 mb-2">✓ Your Matching Skills</p>
+                      <SkillBadgeGroup
+                        skills={currentJobMatch.matchedSkills}
+                        variant="matched"
+                        maxDisplay={5}
+                      />
+                    </div>
+                  )}
+
+                  {/* Missing Skills */}
+                  {currentJobMatch.missingSkills && currentJobMatch.missingSkills.length > 0 && (
+                    <div className="pt-3 border-t border-blue-200">
+                      <p className="text-sm font-medium text-orange-700 mb-2">⚠️ Skills to Learn</p>
+                      <SkillBadgeGroup
+                        skills={currentJobMatch.missingSkills}
+                        variant="missing"
+                        maxDisplay={5}
+                      />
+                    </div>
+                  )}
+
+                  {/* Recommendations */}
+                  {currentJobMatch.recommendations && currentJobMatch.recommendations.length > 0 && (
+                    <div className="pt-3 border-t border-blue-200">
+                      <p className="text-sm font-medium text-blue-700 mb-2">💡 How to Improve</p>
+                      <ul className="space-y-1 text-sm text-gray-700">
+                        {currentJobMatch.recommendations.slice(0, 3).map((rec, idx) => (
+                          <li key={idx} className="flex gap-2">
+                            <span className="text-blue-600">•</span>
+                            <span>{rec}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  <div className="pt-2 text-xs text-gray-600 italic">
+                    Update your resume to improve your match score
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Resume Prompt - Show if no resume */}
+            {!resume && (
+              <Card className="border-yellow-200 bg-yellow-50">
+                <CardContent className="pt-6">
+                  <div className="flex gap-4">
+                    <Star className="h-6 w-6 text-yellow-600 flex-shrink-0" />
+                    <div className="flex-1">
+                      <p className="font-medium text-yellow-900">Upload Your Resume</p>
+                      <p className="text-sm text-yellow-700 mt-1">
+                        Upload your resume to see how well you match this job and get personalized recommendations.
+                      </p>
+                      <Link to="/resume">
+                        <Button size="sm" className="mt-3 bg-yellow-600 hover:bg-yellow-700">
+                          Upload Resume Now
+                        </Button>
+                      </Link>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
 
             {/* Description */}
             <div className="bg-card rounded-xl p-6 border border-border">

@@ -1,11 +1,7 @@
-import { useState, useEffect, useMemo } from 'react';
-import { Link } from 'react-router-dom';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import React, { useState, useEffect } from 'react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Label } from '@/components/ui/label';
 import {
   Select,
   SelectContent,
@@ -13,21 +9,23 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Slider } from '@/components/ui/slider';
+import { Badge } from '@/components/ui/badge';
 import {
+  AlertCircle,
+  Briefcase,
+  Filter,
   Loader2,
   MapPin,
-  Building2,
+  DollarSign,
+  ChevronDown,
   Search,
-  Filter,
-  X,
-  ChevronLeft,
-  ChevronRight,
-  Eye,
-  Zap,
-  TrendingUp,
-  Award,
 } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
+import { JobMatchCard } from '@/components/JobMatchCard';
+import { MatchBreakdown } from '@/components/MatchBreakdown';
+import { useMatchStore } from '@/store/matchStore';
+import { useResumeStore } from '@/store/resumeStore';
+import { DashboardLayout } from '@/components/layout/DashboardLayout';
 
 interface MatchedJob {
   _id: string;

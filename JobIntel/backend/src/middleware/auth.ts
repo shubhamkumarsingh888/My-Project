@@ -45,13 +45,15 @@ export async function authenticateToken(req: AuthRequest, res: Response, next: N
   }
 }
 
-export function requireRole(role: string) {
+export function requireRole(roles: string | string[]) {
+  const roleArray = Array.isArray(roles) ? roles : [roles];
+  
   return (req: AuthRequest, res: Response, next: NextFunction) => {
     if (!req.user) {
       return res.status(401).json({ error: 'Not authenticated' });
     }
 
-    if (!req.user.roles || !req.user.roles.includes(role)) {
+    if (!req.user.roles || !req.user.roles.some((r: string) => roleArray.includes(r))) {
       return res.status(403).json({ error: 'Forbidden - Admin access required' });
     }
 
