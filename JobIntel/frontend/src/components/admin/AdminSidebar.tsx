@@ -24,6 +24,7 @@ const navItems = [
   { icon: LayoutDashboard, label: 'Dashboard', path: '/admin' },
   { icon: Briefcase, label: 'Jobs', path: '/admin/jobs' },
   { icon: Briefcase, label: 'Fresher Jobs', path: '/fresher-jobs' },
+  { icon: Briefcase, label: 'Experienced Jobs', path: '/experienced-jobs' },
   { icon: Briefcase, label: 'All Jobs', path: '/all-jobs' },
   { icon: Users, label: 'Users', path: '/admin/users' },
   { icon: FileText, label: 'Profile Fields', path: '/admin/profile-fields' },

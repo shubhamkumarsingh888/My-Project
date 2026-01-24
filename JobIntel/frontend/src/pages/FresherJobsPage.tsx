@@ -171,12 +171,21 @@ export const FresherJobsPage: React.FC = () => {
               
               return hasFresherBatch || matchesFresherKeywords;
             })
-            .map((bj: any) => ({
+            .map((bj: any) => {
+              // Get company name with fallbacks
+              let companyName = bj.meta?.company || bj.meta?.rawData?.employer_name || bj.company?.name;
+              
+              // If still not found, try to extract from description
+              if (!companyName || companyName === 'Company' || companyName === 'Unknown') {
+                companyName = extractCompanyFromDescription(bj.description, bj.title);
+              }
+              
+              return {
               id: bj._id,
               title: bj.title,
               company: {
                 id: bj.companyId || 'unknown',
-                name: bj.meta?.company || bj.meta?.rawData?.employer_name || bj.company?.name || 'Unknown Company',
+                name: companyName || 'Unknown Company',
                 logo: bj.meta?.rawData?.employer_logo || undefined,
                 description: '',
                 website: bj.meta?.rawData?.employer_website || '',
@@ -195,7 +204,8 @@ export const FresherJobsPage: React.FC = () => {
               applyLink: bj.meta?.applyLink || bj.applyUrl || '#',
               postedAt: bj.createdAt,
               status: bj.status || 'active',
-            }));
+            };
+            });
 
           setFresherJobs(fresherOnlyJobs);
           console.debug('Fresher jobs filtered:', fresherOnlyJobs.length);
@@ -221,6 +231,22 @@ export const FresherJobsPage: React.FC = () => {
     const interval = setInterval(fetchFresherJobs, 15000);
     return () => clearInterval(interval);
   }, []);
+
+  // Extract company name from description if not found in meta
+  const extractCompanyFromDescription = (description: string, title: string): string => {
+    if (!description) return 'Unknown Company';
+    
+    // Look for "Company:" or "company:" patterns
+    const companyMatch = description.match(/Company:\s*([^\n]+)/i) || 
+                         description.match(/at\s+([A-Z][A-Za-z\s&,.-]{2,50})\s*(for|to|.|$)/i) ||
+                         description.match(/by\s+([A-Z][A-Za-z\s&,.-]{2,50})\s*(for|to|.|$)/i);
+    
+    if (companyMatch && companyMatch[1]) {
+      return companyMatch[1].trim().split(/\s{2,}|,/)[0]; // Take first part before multiple spaces or comma
+    }
+    
+    return 'Unknown Company';
+  };
 
   // Parse salary string
   const parseSalaryString = (s?: string) => {
@@ -775,7 +801,7 @@ export const FresherJobsPage: React.FC = () => {
                         </div>
 
                         {/* Apply Button with Lock */}
-                        <JobApplyBlocker jobId={job.id} jobTitle={job.title}>
+                        <JobApplyBlocker jobId={job.id} actionType="apply">
                           <Button
                             onClick={() => handleApplyClick(job)}
                             className="mt-4 w-full bg-blue-600 hover:bg-blue-700 gap-2"

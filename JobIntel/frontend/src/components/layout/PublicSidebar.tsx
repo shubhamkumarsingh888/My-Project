@@ -29,6 +29,7 @@ const navItems = [
   { icon: Zap, label: 'Matched Jobs', path: '/matched-jobs' },
   { icon: Sparkles, label: '✨ Best Fit Jobs', path: '/best-fit-jobs' },
   { icon: Briefcase, label: 'Fresher Jobs', path: '/fresher-jobs' },
+  { icon: Briefcase, label: 'Experienced Jobs', path: '/experienced-jobs' },
   { icon: Briefcase, label: 'All Jobs', path: '/all-jobs' },
   { icon: FileText, label: 'My Applications', path: '/applications' },
   { icon: Bookmark, label: 'Saved Jobs', path: '/saved' },
