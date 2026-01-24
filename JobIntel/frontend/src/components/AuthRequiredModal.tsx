@@ -110,4 +110,5 @@ const AuthRequiredModal = ({
   );
 };
 
+export { AuthRequiredModal };
 export default AuthRequiredModal;
