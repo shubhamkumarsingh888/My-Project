@@ -92,7 +92,7 @@ export const ExperiencedJobsPage: React.FC = () => {
     setBackendError(null);
     try {
       const base = backendBase ? backendBase.replace(/\/$/, '') : '';
-      const url = base ? `${base}/api/jobs?limit=2000` : '/api/jobs?limit=2000';
+      const url = base ? `${base}/api/jobs?limit=5000` : '/api/jobs?limit=5000';
 
       const response = await fetch(url, { cache: 'no-store' });
       if (response.ok) {
