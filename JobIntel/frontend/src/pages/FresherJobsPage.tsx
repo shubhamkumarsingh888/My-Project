@@ -320,13 +320,7 @@ export const FresherJobsPage: React.FC = () => {
       return;
     }
 
-    // Check if user is premium for applying
-    if (user?.tier === 'free') {
-      // Show premium required message
-      alert('Premium membership required to apply. Please upgrade your account.');
-      return;
-    }
-
+    // Fresher jobs page - NO PREMIUM LOCK, all authenticated users can apply
     trackClick('job_apply', { jobId: job.id, jobTitle: job.title });
     window.open(job.applyLink, '_blank');
   };

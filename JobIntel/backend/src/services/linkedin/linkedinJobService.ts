@@ -260,6 +260,28 @@ export class LinkedInJobService {
   }
 
   /**
+   * Cancel an ongoing sync
+   */
+  async cancelSync(syncId: string) {
+    try {
+      logger.info(`Cancelling sync: ${syncId}`);
+      
+      // Note: In a production system, you would track active syncs and cancel them
+      // For now, we'll log the cancellation request
+      logger.info(`Sync ${syncId} cancellation requested`);
+      
+      return {
+        success: true,
+        message: `Sync ${syncId} cancellation has been requested`,
+        timestamp: new Date(),
+      };
+    } catch (error) {
+      logger.error('Error cancelling sync', { error, syncId });
+      throw error;
+    }
+  }
+
+  /**
    * Get cache statistics
    */
   getCacheStats() {

@@ -13,7 +13,6 @@ import { JobMatchCard } from '@/components/JobMatchCard';
 import { MatchBreakdown } from '@/components/MatchBreakdown';
 import { useMatchStore } from '@/store/matchStore';
 import { useResumeStore } from '@/store/resumeStore';
-import { DashboardLayout } from '@/components/layout/DashboardLayout';
 
 
 interface BestFitJob {
@@ -70,32 +69,29 @@ export const BestFitJobsPage: React.FC = () => {
 
   if (!resume) {
     return (
-      <DashboardLayout>
-        <div className="max-w-4xl mx-auto">
-          <Card className="border-yellow-200 bg-yellow-50">
-            <CardContent className="pt-6">
-              <div className="flex gap-4">
-                <AlertCircle className="h-6 w-6 text-yellow-600 flex-shrink-0" />
-                <div>
-                  <h3 className="font-medium text-yellow-900">Resume Required</h3>
-                  <p className="text-sm text-yellow-700 mt-1">
-                    Please upload your resume first to see your best-fit jobs.
-                  </p>
-                  <Button className="mt-3 bg-yellow-600 hover:bg-yellow-700">
-                    Upload Resume
-                  </Button>
-                </div>
+      <div className="max-w-4xl mx-auto">
+        <Card className="border-yellow-200 bg-yellow-50">
+          <CardContent className="pt-6">
+            <div className="flex gap-4">
+              <AlertCircle className="h-6 w-6 text-yellow-600 flex-shrink-0" />
+              <div>
+                <h3 className="font-medium text-yellow-900">Resume Required</h3>
+                <p className="text-sm text-yellow-700 mt-1">
+                  Please upload your resume first to see your best-fit jobs.
+                </p>
+                <Button className="mt-3 bg-yellow-600 hover:bg-yellow-700">
+                  Upload Resume
+                </Button>
               </div>
-            </CardContent>
-          </Card>
-        </div>
-      </DashboardLayout>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
   return (
-    <DashboardLayout>
-      <div className="max-w-6xl mx-auto space-y-6">
+    <div className="max-w-6xl mx-auto space-y-6">
         {/* Page Header */}
         <div className="bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg p-8 border border-blue-200">
           <div className="flex items-center gap-3 mb-2">
@@ -345,8 +341,7 @@ export const BestFitJobsPage: React.FC = () => {
           </CardContent>
         </Card>
       </div>
-    </DashboardLayout>
-  );
-};
+    );
+  };
 
-export default BestFitJobsPage;
+  export default BestFitJobsPage;

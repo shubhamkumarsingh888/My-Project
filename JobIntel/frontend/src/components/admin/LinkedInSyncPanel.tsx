@@ -18,6 +18,7 @@ import {
   Clock,
   Activity,
   Loader2,
+  StopCircle,
 } from 'lucide-react';
 import { useAdminLinkedInStore } from '@/store/adminLinkedInStore';
 import { format } from 'date-fns';
@@ -66,6 +67,36 @@ export const LinkedInSyncPanel: React.FC<LinkedInSyncPanelProps> = ({ onSyncComp
       }, 5000);
     } catch (err) {
       console.error('Sync failed:', err);
+    }
+  };
+
+  const handleStopSync = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      if (!currentSync?.syncId) {
+        alert('No active sync to stop');
+        return;
+      }
+
+      const response = await fetch(`/api/admin/linkedin/sync/cancel/${currentSync.syncId}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token && { Authorization: `Bearer ${token}` })
+        }
+      });
+
+      if (response.ok) {
+        setTimeout(() => {
+          getStatistics();
+          getSyncHistory(5);
+        }, 2000);
+      } else {
+        alert('Failed to stop sync: ' + response.statusText);
+      }
+    } catch (err) {
+      console.error('Stop sync failed:', err);
+      alert('Error stopping sync: ' + (err instanceof Error ? err.message : 'Unknown error'));
     }
   };
 
@@ -219,11 +250,13 @@ export const LinkedInSyncPanel: React.FC<LinkedInSyncPanelProps> = ({ onSyncComp
               )}
             </Button>
             <Button
-              variant="outline"
+              variant="destructive"
+              onClick={handleStopSync}
               disabled={!currentSync || currentSync.status !== 'in_progress'}
+              className="flex-1"
             >
-              <Pause className="h-4 w-4 mr-2" />
-              Pause
+              <StopCircle className="h-4 w-4 mr-2" />
+              Stop Sync
             </Button>
             <Button
               variant="outline"

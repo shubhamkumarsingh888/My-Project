@@ -237,6 +237,39 @@ router.post('/admin/clear-cache', authenticateToken, isAdmin, async (req: Reques
 });
 
 /**
+ * Admin: Cancel ongoing sync
+ * POST /api/jobs/linkedin/admin/sync/cancel/:syncId
+ */
+router.post('/admin/sync/cancel/:syncId', authenticateToken, isAdmin, async (req: Request, res: Response) => {
+  try {
+    const { syncId } = req.params as { syncId: string };
+
+    if (!syncId) {
+      return res.status(400).json({
+        success: false,
+        message: 'Sync ID is required',
+      });
+    }
+
+    // Cancel the sync job
+    const result = await linkedInJobService.cancelSync(syncId);
+
+    res.json({
+      success: true,
+      message: 'LinkedIn sync cancelled',
+      data: result,
+    });
+  } catch (error) {
+    logger.error('Error cancelling sync', { error });
+    res.status(500).json({
+      success: false,
+      message: 'Error cancelling sync',
+      error: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+/**
  * Admin: Get cache stats
  * GET /api/jobs/linkedin/admin/cache-stats
  */

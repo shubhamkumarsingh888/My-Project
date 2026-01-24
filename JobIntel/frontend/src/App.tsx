@@ -38,6 +38,7 @@ import MatchedJobsPage from "./pages/MatchedJobsPage";
 import BestFitJobsPage from "./pages/BestFitJobsPage";
 import { ResumeUploadPage } from "./pages/ResumeUploadPage";
 import { AdminLinkedInSync } from "./pages/AdminLinkedInSync";
+import FresherJobsPage from "./pages/FresherJobsPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -59,6 +60,7 @@ const AppContent = () => {
       <Route element={<MainLayout />}>
         <Route path="/" element={<LandingPage />} />
         <Route path="/jobs" element={<JobsPage />} />
+        <Route path="/fresher-jobs" element={<FresherJobsPage />} />
         <Route path="/all-jobs" element={<AllJobsPage />} />
         <Route path="/jobs/:id" element={<JobDetailPage />} />
         <Route path="/pricing" element={<PricingPage />} />

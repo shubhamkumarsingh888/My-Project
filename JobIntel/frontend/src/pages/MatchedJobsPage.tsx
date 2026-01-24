@@ -25,7 +25,6 @@ import { JobMatchCard } from '@/components/JobMatchCard';
 import { MatchBreakdown } from '@/components/MatchBreakdown';
 import { useMatchStore } from '@/store/matchStore';
 import { useResumeStore } from '@/store/resumeStore';
-import { DashboardLayout } from '@/components/layout/DashboardLayout';
 
 interface MatchedJob {
   _id: string;

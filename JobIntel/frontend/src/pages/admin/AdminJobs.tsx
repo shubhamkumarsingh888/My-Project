@@ -76,6 +76,8 @@ export default function AdminJobs() {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [sourceFilter, setSourceFilter] = useState<string>('');
+  const [companyFilter, setCompanyFilter] = useState<string>('');
+  const [urlFilter, setUrlFilter] = useState<string>('');
   const [currentPage, setCurrentPage] = useState(1);
   const jobsPerPage = 15;
   const [rawJobText, setRawJobText] = useState('');
@@ -376,7 +378,11 @@ export default function AdminJobs() {
         (String(job.company) || '').toLowerCase().includes(searchQuery.toLowerCase());
       const matchesStatus = !statusFilter || job.status === statusFilter;
       const matchesSource = !sourceFilter || job.source === sourceFilter;
-      return matchesSearch && matchesStatus && matchesSource;
+      const matchesCompany = !companyFilter || 
+        (String(job.company) || '').toLowerCase().includes(companyFilter.toLowerCase());
+      const matchesUrl = !urlFilter || 
+        (String(job.applyUrl) || '').toLowerCase().includes(urlFilter.toLowerCase());
+      return matchesSearch && matchesStatus && matchesSource && matchesCompany && matchesUrl;
     }
   );
 
@@ -388,7 +394,7 @@ export default function AdminJobs() {
   // Reset to page 1 when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, statusFilter, sourceFilter]);
+  }, [searchQuery, statusFilter, sourceFilter, companyFilter, urlFilter]);
 
   const handleAiParse = async () => {
     setError(null);
@@ -742,6 +748,26 @@ export default function AdminJobs() {
                   />
                 </Badge>
               )}
+              {/* Company Filter */}
+              {companyFilter && (
+                <Badge variant="secondary" className="flex items-center gap-2">
+                  Company: {companyFilter}
+                  <X 
+                    className="h-3 w-3 cursor-pointer" 
+                    onClick={() => setCompanyFilter('')}
+                  />
+                </Badge>
+              )}
+              {/* URL Filter */}
+              {urlFilter && (
+                <Badge variant="secondary" className="flex items-center gap-2">
+                  URL: {urlFilter}
+                  <X 
+                    className="h-3 w-3 cursor-pointer" 
+                    onClick={() => setUrlFilter('')}
+                  />
+                </Badge>
+              )}
               {/* Status Dropdown */}
               <select
                 value={statusFilter}
@@ -764,16 +790,35 @@ export default function AdminJobs() {
                 <option value="">All Sources</option>
                 <option value="JSearch API">JSearch API</option>
                 <option value="Fallback Data">Fallback Data</option>
+                <option value="linkedin">LinkedIn</option>
                 <option value="manual">Manual</option>
                 <option value="crawler">Crawler</option>
               </select>
-              {(statusFilter || sourceFilter) && (
+              {/* Company Filter Input */}
+              <input
+                type="text"
+                placeholder="Filter by company..."
+                value={companyFilter}
+                onChange={(e) => setCompanyFilter(e.target.value)}
+                className="px-3 py-1 rounded-md border border-input bg-background text-sm hover:bg-muted"
+              />
+              {/* URL Filter Input */}
+              <input
+                type="text"
+                placeholder="Filter by URL..."
+                value={urlFilter}
+                onChange={(e) => setUrlFilter(e.target.value)}
+                className="px-3 py-1 rounded-md border border-input bg-background text-sm hover:bg-muted"
+              />
+              {(statusFilter || sourceFilter || companyFilter || urlFilter) && (
                 <Button 
                   variant="ghost" 
                   size="sm"
                   onClick={() => {
                     setStatusFilter('');
                     setSourceFilter('');
+                    setCompanyFilter('');
+                    setUrlFilter('');
                   }}
                   className="h-6 px-2 text-xs"
                 >
