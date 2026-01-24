@@ -29,6 +29,7 @@ import {
 import { useAuthStore } from '@/store/authStore';
 import { useAnalytics } from '@/hooks/useAnalytics';
 import { AuthRequiredModal } from '@/components/AuthRequiredModal';
+import JobApplyBlocker from '@/components/JobApplyBlocker';
 
 interface Job {
   id: string;
@@ -92,7 +93,7 @@ export const FresherJobsPage: React.FC = () => {
     setBackendError(null);
     try {
       const base = backendBase ? backendBase.replace(/\/$/, '') : '';
-      const url = base ? `${base}/api/jobs?status=active` : '/api/jobs?status=active';
+      const url = base ? `${base}/api/jobs` : '/api/jobs';
 
       const response = await fetch(url, { cache: 'no-store' });
       if (response.ok) {
@@ -100,15 +101,75 @@ export const FresherJobsPage: React.FC = () => {
           const allJobs = await response.json();
           console.debug('All jobs fetched:', allJobs.length);
 
-          // Filter for fresher jobs only
+          // Filter for fresher jobs: either by batch (2025/2026) OR by keywords in title/description
           const currentYear = new Date().getFullYear();
+          
+          // Comprehensive list of fresher job keywords
+          const fresherKeywords = [
+            'fresher',
+            'trainee',
+            'intern',
+            'internship',
+            'graduate',
+            'new hiring',
+            'analyst',
+            'developer',
+            'engineer',
+            'executive',
+            'associate',
+            'junior',
+            'entry level',
+            'entry-level',
+            'beginner',
+            'no experience',
+            'freshers welcome',
+            'recent graduate',
+            'campus hire',
+            'campus recruitment',
+            'recruitment drive',
+            'management trainee',
+            'apprentice',
+            'probation',
+            'trainee program',
+            'graduate program',
+            'first job',
+            'newly passed out',
+            'fresh graduate',
+            'fresher developer',
+            'fresher engineer',
+            'junior developer',
+            'junior engineer',
+            'ramp up',
+            'kickstart',
+            'get started',
+            'onboard',
+          ];
+          
+          const isFresherJob = (job: any): boolean => {
+            const titleLower = (job.title || '').toLowerCase();
+            const descriptionLower = (job.description || '').toLowerCase();
+            const descriptionTextLower = descriptionLower + ' ' + (job.meta?.description || '').toLowerCase();
+            
+            // Check if any fresher keyword is in title or description
+            return fresherKeywords.some(keyword => 
+              titleLower.includes(keyword) || 
+              descriptionTextLower.includes(keyword)
+            );
+          };
+          
           const fresherOnlyJobs = allJobs
             .filter((job: any) => {
-              if (!job.meta?.batch || job.meta.batch.length === 0) return false;
-              return job.meta.batch.some((b: number) => {
-                const batchYear = parseInt(String(b));
-                return batchYear === currentYear || batchYear === currentYear - 1;
-              });
+              // Check if it has batch metadata matching 2025 or 2026
+              const hasFresherBatch = job.meta?.batch && job.meta.batch.length > 0 && 
+                job.meta.batch.some((b: any) => {
+                  const batchYear = parseInt(String(b));
+                  return batchYear === currentYear || batchYear === currentYear - 1;
+                });
+              
+              // Check if the job matches fresher keywords
+              const matchesFresherKeywords = isFresherJob(job);
+              
+              return hasFresherBatch || matchesFresherKeywords;
             })
             .map((bj: any) => ({
               id: bj._id,
@@ -320,7 +381,7 @@ export const FresherJobsPage: React.FC = () => {
       return;
     }
 
-    // Fresher jobs page - NO PREMIUM LOCK, all authenticated users can apply
+    // Track click and open apply link - JobApplyBlocker handles premium lock UI
     trackClick('job_apply', { jobId: job.id, jobTitle: job.title });
     window.open(job.applyLink, '_blank');
   };
@@ -389,15 +450,15 @@ export const FresherJobsPage: React.FC = () => {
               {/* Location Filter */}
               <div>
                 <label className="text-sm font-medium block mb-2">Location</label>
-                <Select value={locationFilter} onValueChange={(v) => {
-                  setLocationFilter(v);
+                <Select value={locationFilter || 'all'} onValueChange={(v) => {
+                  setLocationFilter(v === 'all' ? '' : v);
                   handleFilterChange();
                 }}>
                   <SelectTrigger>
                     <SelectValue placeholder="All Locations" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">All Locations</SelectItem>
+                    <SelectItem value="all">All Locations</SelectItem>
                     {uniqueLocations.map((loc) => (
                       <SelectItem key={loc} value={loc}>
                         {loc}
@@ -410,15 +471,15 @@ export const FresherJobsPage: React.FC = () => {
               {/* Job Type Filter */}
               <div>
                 <label className="text-sm font-medium block mb-2">Job Type</label>
-                <Select value={typeFilter} onValueChange={(v) => {
-                  setTypeFilter(v);
+                <Select value={typeFilter || 'all'} onValueChange={(v) => {
+                  setTypeFilter(v === 'all' ? '' : v);
                   handleFilterChange();
                 }}>
                   <SelectTrigger>
                     <SelectValue placeholder="All Types" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">All Types</SelectItem>
+                    <SelectItem value="all">All Types</SelectItem>
                     <SelectItem value="full-time">Full-time</SelectItem>
                     <SelectItem value="part-time">Part-time</SelectItem>
                     <SelectItem value="contract">Contract</SelectItem>
@@ -432,9 +493,9 @@ export const FresherJobsPage: React.FC = () => {
               <div>
                 <label className="text-sm font-medium block mb-2">Batch Year</label>
                 <Select
-                  value={batchFilters.length === 1 ? String(batchFilters[0]) : ''}
+                  value={batchFilters.length === 1 ? String(batchFilters[0]) : 'all'}
                   onValueChange={(v) => {
-                    if (v === '') {
+                    if (v === 'all') {
                       setBatchFilters([]);
                     } else {
                       setBatchFilters([parseInt(v)]);
@@ -446,7 +507,7 @@ export const FresherJobsPage: React.FC = () => {
                     <SelectValue placeholder="All Batches" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">All Batches</SelectItem>
+                    <SelectItem value="all">All Batches</SelectItem>
                     {uniqueBatches.map((batch) => (
                       <SelectItem key={batch} value={String(batch)}>
                         Batch {batch}
@@ -460,9 +521,9 @@ export const FresherJobsPage: React.FC = () => {
               <div>
                 <label className="text-sm font-medium block mb-2">Company</label>
                 <Select
-                  value={companyFilters.length === 1 ? companyFilters[0] : ''}
+                  value={companyFilters.length === 1 ? companyFilters[0] : 'all'}
                   onValueChange={(v) => {
-                    if (v === '') {
+                    if (v === 'all') {
                       setCompanyFilters([]);
                     } else {
                       setCompanyFilters([v]);
@@ -474,7 +535,7 @@ export const FresherJobsPage: React.FC = () => {
                     <SelectValue placeholder="All Companies" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">All Companies</SelectItem>
+                    <SelectItem value="all">All Companies</SelectItem>
                     {uniqueCompanies.map((company) => (
                       <SelectItem key={company} value={company}>
                         {company}
@@ -713,28 +774,25 @@ export const FresherJobsPage: React.FC = () => {
                           {new Date(job.postedAt).toLocaleDateString()}
                         </div>
 
-                        {/* Apply Button */}
-                        <Button
-                          onClick={() => handleApplyClick(job)}
-                          className="mt-4 w-full bg-blue-600 hover:bg-blue-700 gap-2"
-                        >
-                          {!isAuthenticated ? (
-                            <>
-                              <Lock className="h-4 w-4" />
-                              Sign In to Apply
-                            </>
-                          ) : user?.tier === 'free' ? (
-                            <>
-                              <Lock className="h-4 w-4" />
-                              Premium Only
-                            </>
-                          ) : (
-                            <>
-                              <ExternalLink className="h-4 w-4" />
-                              Apply Now
-                            </>
-                          )}
-                        </Button>
+                        {/* Apply Button with Lock */}
+                        <JobApplyBlocker jobId={job.id} jobTitle={job.title}>
+                          <Button
+                            onClick={() => handleApplyClick(job)}
+                            className="mt-4 w-full bg-blue-600 hover:bg-blue-700 gap-2"
+                          >
+                            {!isAuthenticated ? (
+                              <>
+                                <Lock className="h-4 w-4" />
+                                Sign In to Apply
+                              </>
+                            ) : (
+                              <>
+                                <ExternalLink className="h-4 w-4" />
+                                Apply Now
+                              </>
+                            )}
+                          </Button>
+                        </JobApplyBlocker>
                       </div>
                     </div>
                   </CardContent>

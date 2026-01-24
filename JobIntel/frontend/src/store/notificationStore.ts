@@ -110,56 +110,70 @@ export const useNotificationStore = create<NotificationState>((set) => ({
 if (typeof window !== 'undefined' && (window as any).EventSource) {
   try {
     const streamUrl = '/api/notifications/stream';
-    const es = new EventSource(streamUrl);
-    es.onmessage = (ev) => {
+    let es: EventSource | null = null;
+    
+    // Use a setTimeout to delay opening the stream to avoid race conditions on page load
+    setTimeout(() => {
       try {
-        const payload = JSON.parse(ev.data);
-        const store = useNotificationStore.getState();
-        // route application events to application store
-        if (payload && payload.type && payload.type.startsWith('application_')) {
-          const auth = useAuthStore.getState();
-          const appStore = useApplicationStore.getState();
-          // only update for current user
-          if (payload.userId && auth.user && String(payload.userId) === String(auth.user.id)) {
-            if (payload.type === 'application_created') {
-              appStore.addOrUpdateApplication({ _id: payload.applicationId, jobId: payload.jobId, userId: payload.userId, createdAt: payload.createdAt });
-            } else if (payload.type === 'application_deleted') {
-              appStore.removeApplicationByJobId(payload.jobId);
-            }
-          }
-          // also add a small notification
-          store.addNotification({ title: payload.type, message: payload.body || payload.message || '', type: 'info' });
-          return;
-        }
-
-        // if admin-managed skills or profile fields changed, emit a global event so pages can refresh
-        if (payload && (payload.type === 'skills' || payload.type === 'profile_fields')) {
+        es = new EventSource(streamUrl, { withCredentials: true });
+        
+        es.onmessage = (ev) => {
           try {
-            window.dispatchEvent(new CustomEvent('realtime:update', { detail: payload }));
-          } catch (e) {
-            // ignore
-          }
-          store.addNotification({
-            title: payload.type === 'skills' ? 'Skills Updated' : 'Profile Fields Updated',
-            message: payload.action ? `${payload.action} performed` : (payload.message || ''),
-            type: 'info',
-          });
-          return;
-        }
+            const payload = JSON.parse(ev.data);
+            const store = useNotificationStore.getState();
+            // route application events to application store
+            if (payload && payload.type && payload.type.startsWith('application_')) {
+              const auth = useAuthStore.getState();
+              const appStore = useApplicationStore.getState();
+              // only update for current user
+              if (payload.userId && auth.user && String(payload.userId) === String(auth.user.id)) {
+                if (payload.type === 'application_created') {
+                  appStore.addOrUpdateApplication({ _id: payload.applicationId, jobId: payload.jobId, userId: payload.userId, createdAt: payload.createdAt });
+                } else if (payload.type === 'application_deleted') {
+                  appStore.removeApplicationByJobId(payload.jobId);
+                }
+              }
+              // also add a small notification
+              store.addNotification({ title: payload.type, message: payload.body || payload.message || '', type: 'info' });
+              return;
+            }
 
-        // convert payload to UserNotification shape for normal notifications
-        store.addNotification({
-          title: payload.title || 'Notification',
-          message: payload.body || payload.message || '',
-          type: 'info',
-        });
+            // if admin-managed skills or profile fields changed, emit a global event so pages can refresh
+            if (payload && (payload.type === 'skills' || payload.type === 'profile_fields')) {
+              try {
+                window.dispatchEvent(new CustomEvent('realtime:update', { detail: payload }));
+              } catch (e) {
+                // ignore
+              }
+              store.addNotification({
+                title: payload.type === 'skills' ? 'Skills Updated' : 'Profile Fields Updated',
+                message: payload.action ? `${payload.action} performed` : (payload.message || ''),
+                type: 'info',
+              });
+              return;
+            }
+
+            // convert payload to UserNotification shape for normal notifications
+            store.addNotification({
+              title: payload.title || 'Notification',
+              message: payload.body || payload.message || '',
+              type: 'info',
+            });
+          } catch (err) {
+            // ignore parse errors
+          }
+        };
+        
+        es.onerror = (event) => {
+          console.error('[NotificationStore] EventSource error:', event);
+          if (es) {
+            es.close();
+          }
+        };
       } catch (err) {
-        // ignore parse errors
+        console.error('[NotificationStore] Failed to open EventSource:', err);
       }
-    };
-    es.onerror = () => {
-      es.close();
-    };
+    }, 500); // Delay 500ms to allow page to load first
   } catch (err) {
     // ignore
   }
