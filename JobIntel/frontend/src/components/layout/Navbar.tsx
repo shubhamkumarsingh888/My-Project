@@ -32,6 +32,7 @@ export const Navbar = () => {
   const navLinks = [
      { path: '/jobs', label: 'Browse Jobs', icon: Briefcase },
      { path: '/fresher-jobs', label: 'Fresher Jobs', icon: Zap },
+     { path: '/experienced-jobs', label: 'Experienced Jobs', icon: Briefcase },
      { path: '/all-jobs', label: 'All Jobs', icon: Briefcase },
      { path: '/pricing', label: 'Pricing', icon: Crown },
   ];

@@ -75,7 +75,6 @@ export const ExperiencedJobsPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [locationFilter, setLocationFilter] = useState('India');
   const [typeFilter, setTypeFilter] = useState('');
-  const [experienceYearsFilter, setExperienceYearsFilter] = useState<number>(0);
   const [companyFilters, setCompanyFilters] = useState<string[]>([]);
   const [remoteOnly, setRemoteOnly] = useState(false);
   const [sortBy, setSortBy] = useState<'date' | 'salary' | 'relevance'>('date');
@@ -285,13 +284,6 @@ export const ExperiencedJobsPage: React.FC = () => {
       jobs = jobs.filter((job) => job.type === typeFilter);
     }
 
-    if (batchFilters.length > 0) {
-      jobs = jobs.filter((job) => {
-        if (!job.batch || job.batch.length === 0) return false;
-        return batchFilters.some((batch) => job.batch?.includes(batch));
-      });
-    }
-
     if (companyFilters.length > 0) {
       jobs = jobs.filter((job) =>
         companyFilters.some((company) =>
@@ -316,7 +308,6 @@ export const ExperiencedJobsPage: React.FC = () => {
     searchQuery,
     locationFilter,
     typeFilter,
-    batchFilters,
     companyFilters,
     remoteOnly,
     sortBy,
@@ -326,16 +317,6 @@ export const ExperiencedJobsPage: React.FC = () => {
   // Get unique values for filters
   const uniqueCompanies = useMemo(
     () => Array.from(new Set(experiencedJobs.map((job) => job.company.name))).sort(),
-    [experiencedJobs]
-  );
-
-  const uniqueBatches = useMemo(
-    () =>
-      Array.from(
-        new Set(experiencedJobs.flatMap((job) => job.batch || []))
-      )
-        .map(Number)
-        .sort((a, b) => b - a),
     [experiencedJobs]
   );
 
@@ -357,14 +338,13 @@ export const ExperiencedJobsPage: React.FC = () => {
     setSearchQuery('');
     setLocationFilter('India');
     setTypeFilter('');
-    setBatchFilters([]);
     setCompanyFilters([]);
     setRemoteOnly(false);
     setCurrentPage(1);
   };
 
   const hasActiveFilters =
-    searchQuery || (locationFilter && locationFilter !== 'India') || typeFilter || batchFilters.length > 0 || companyFilters.length > 0 || remoteOnly;
+    searchQuery || (locationFilter && locationFilter !== 'India') || typeFilter || companyFilters.length > 0 || remoteOnly;
 
   const formatSalary = (job: Job) => {
     if (!job.salary) return null;
@@ -497,34 +477,6 @@ export const ExperiencedJobsPage: React.FC = () => {
                 </Select>
               </div>
 
-              {/* Batch Filter */}
-              <div>
-                <label className="text-sm font-medium block mb-2">Batch Year</label>
-                <Select
-                  value={batchFilters.length === 1 ? String(batchFilters[0]) : 'all'}
-                  onValueChange={(v) => {
-                    if (v === 'all') {
-                      setBatchFilters([]);
-                    } else {
-                      setBatchFilters([parseInt(v)]);
-                    }
-                    handleFilterChange();
-                  }}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="All Batches" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Batches</SelectItem>
-                    {uniqueBatches.map((batch) => (
-                      <SelectItem key={batch} value={String(batch)}>
-                        Batch {batch}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
               {/* Company Filter */}
               <div>
                 <label className="text-sm font-medium block mb-2">Company</label>
@@ -619,20 +571,6 @@ export const ExperiencedJobsPage: React.FC = () => {
                   <button
                     onClick={() => {
                       setTypeFilter('');
-                      handleFilterChange();
-                    }}
-                    className="ml-2"
-                  >
-                    ✕
-                  </button>
-                </Badge>
-              )}
-              {batchFilters.length > 0 && (
-                <Badge variant="secondary">
-                  Batch: {batchFilters.join(', ')}
-                  <button
-                    onClick={() => {
-                      setBatchFilters([]);
                       handleFilterChange();
                     }}
                     className="ml-2"
