@@ -33,7 +33,10 @@ async function getRollingWindowDays(): Promise<number> {
 async function isPremiumLockEnabled(): Promise<boolean> {
   try {
     const setting = await AdminSettings.findOne({ key: 'premium_lock_enabled' });
-    return setting ? setting.value !== false : true; // Default to true
+    if (!setting) return true; // Default to true if not set
+    // Properly handle boolean values (check for explicit false, false string, 0)
+    const value = setting.value;
+    return value !== false && value !== 'false' && value !== 0;
   } catch (err) {
     console.error('isPremiumLockEnabled error:', err);
     return true;

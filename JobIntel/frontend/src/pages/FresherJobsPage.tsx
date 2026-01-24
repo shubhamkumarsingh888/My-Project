@@ -73,7 +73,7 @@ export const FresherJobsPage: React.FC = () => {
 
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
-  const [locationFilter, setLocationFilter] = useState('');
+  const [locationFilter, setLocationFilter] = useState('India');
   const [typeFilter, setTypeFilter] = useState('');
   const [batchFilters, setBatchFilters] = useState<number[]>([]);
   const [companyFilters, setCompanyFilters] = useState<string[]>([]);
@@ -176,22 +176,22 @@ export const FresherJobsPage: React.FC = () => {
               title: bj.title,
               company: {
                 id: bj.companyId || 'unknown',
-                name: bj.meta?.company || bj.company?.name || 'Company',
-                logo: undefined,
+                name: bj.meta?.company || bj.meta?.rawData?.employer_name || bj.company?.name || 'Unknown Company',
+                logo: bj.meta?.rawData?.employer_logo || undefined,
                 description: '',
-                website: '',
+                website: bj.meta?.rawData?.employer_website || '',
                 industry: 'Technology',
               },
               location: bj.meta?.location || bj.location || 'Remote',
               isRemote: bj.meta?.isRemote ?? false,
-              type: bj.type || 'full-time',
+              type: bj.type || bj.employmentType || 'full-time',
               experienceLevel: 'fresher',
               experienceRange: { min: 0, max: 2 },
-              salary: bj.meta?.salary ? parseSalaryString(bj.meta.salary) : undefined,
+              salary: bj.meta?.salary ? parseSalaryString(bj.meta.salary) : (bj.salary ? { min: bj.salary.min, max: bj.salary.max, currency: bj.salary.currency || 'INR', period: 'yearly' } : undefined),
               description: bj.description,
               requirements: [],
-              skills: bj.meta?.techStack || [],
-              batch: bj.meta?.batch,
+              skills: bj.meta?.techStack || bj.extracted_skills || [],
+              batch: bj.meta?.batch || bj.batch,
               applyLink: bj.meta?.applyLink || bj.applyUrl || '#',
               postedAt: bj.createdAt,
               status: bj.status || 'active',
@@ -347,7 +347,7 @@ export const FresherJobsPage: React.FC = () => {
 
   const clearFilters = () => {
     setSearchQuery('');
-    setLocationFilter('');
+    setLocationFilter('India');
     setTypeFilter('');
     setBatchFilters([]);
     setCompanyFilters([]);
@@ -356,7 +356,7 @@ export const FresherJobsPage: React.FC = () => {
   };
 
   const hasActiveFilters =
-    searchQuery || locationFilter || typeFilter || batchFilters.length > 0 || companyFilters.length > 0 || remoteOnly;
+    searchQuery || (locationFilter && locationFilter !== 'India') || typeFilter || batchFilters.length > 0 || companyFilters.length > 0 || remoteOnly;
 
   const formatSalary = (job: Job) => {
     if (!job.salary) return null;
@@ -450,16 +450,16 @@ export const FresherJobsPage: React.FC = () => {
               {/* Location Filter */}
               <div>
                 <label className="text-sm font-medium block mb-2">Location</label>
-                <Select value={locationFilter || 'all'} onValueChange={(v) => {
-                  setLocationFilter(v === 'all' ? '' : v);
+                <Select value={locationFilter} onValueChange={(v) => {
+                  setLocationFilter(v);
                   handleFilterChange();
                 }}>
                   <SelectTrigger>
-                    <SelectValue placeholder="All Locations" />
+                    <SelectValue placeholder="Select Location" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All Locations</SelectItem>
-                    {uniqueLocations.map((loc) => (
+                    <SelectItem value="India">India</SelectItem>
+                    {uniqueLocations.filter(loc => loc.toLowerCase() !== 'india').map((loc) => (
                       <SelectItem key={loc} value={loc}>
                         {loc}
                       </SelectItem>
